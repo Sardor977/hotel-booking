@@ -1,0 +1,40 @@
+{
+  "name": "hotel-booking",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node main.js",
+    "dev": "concurrently -k -n api,web -c blue,magenta \"node --watch main.js\" \"vite --config web/vite.config.js --host 127.0.0.1\"",
+    "dev:api": "node --watch main.js",
+    "dev:web": "vite --config web/vite.config.js --host 127.0.0.1",
+    "build": "vite build --config web/vite.config.js",
+    "preview": "vite preview --config web/vite.config.js --host 127.0.0.1",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:init": "node src/tools/init-db.js",
+    "measure": "node src/tools/measure.js",
+    "race": "node src/tools/race-http.js",
+    "burst": "node src/tools/burst.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.2",
+    "express": "^5.1.0",
+    "pg": "^8.16.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "redis": "^5.8.2"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "jsdom": "^31.0.1",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

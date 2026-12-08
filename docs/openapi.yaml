@@ -1,0 +1,107 @@
+openapi: 3.1.0
+info:
+  title: Hotel Booking API
+  version: 1.3.0
+servers:
+  - url: http://localhost:5080
+paths:
+  /health:
+    get:
+      summary: Check that the API process is running
+      responses:
+        '200': { description: Healthy }
+  /stats:
+    get:
+      summary: Read process-local search, cache, database and notification counters
+      responses:
+        '200': { description: Counters }
+  /rooms/availability:
+    get:
+      summary: List rooms available for a half-open stay
+      parameters:
+        - { in: query, name: checkIn, required: true, schema: { type: string, format: date } }
+        - { in: query, name: checkOut, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Available rooms
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rooms:
+                    type: array
+                    items: { $ref: '#/components/schemas/Room' }
+        '400': { description: Invalid dates }
+  /reservations:
+    post:
+      summary: Create a reservation safely, including when the client retries
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          description: Optional for compatibility. The React client sends one and reuses it for every retry of the same request.
+          schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingRequest' }
+      responses:
+        '201':
+          description: Created, or the original result for an identical retry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: string, example: R101 }
+                  status: { type: string, enum: [Confirmed] }
+        '400': { description: Invalid body, dates or malformed idempotency key }
+        '404': { description: Room not found }
+        '409': { description: Room has an overlapping confirmed reservation }
+        '422': { description: Key reused with a different request }
+  /reservations/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string } }
+    get:
+      summary: Find a reservation
+      responses:
+        '200':
+          description: Reservation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '404': { description: Reservation not found }
+    delete:
+      summary: Cancel a confirmed reservation
+      responses:
+        '204': { description: Cancelled }
+        '404': { description: Not found or already cancelled }
+components:
+  schemas:
+    Room:
+      type: object
+      required: [room, type]
+      properties:
+        room: { type: string, example: R7 }
+        type: { type: string, example: standard }
+    BookingRequest:
+      type: object
+      required: [guestName, guestEmail, room, checkIn, checkOut]
+      properties:
+        guestName: { type: string, maxLength: 120 }
+        guestEmail: { type: string, format: email }
+        room: { type: string, example: R7 }
+        checkIn: { type: string, format: date }
+        checkOut: { type: string, format: date }
+    Reservation:
+      allOf:
+        - $ref: '#/components/schemas/BookingRequest'
+        - type: object
+          required: [id, status]
+          properties:
+            id: { type: string, example: R101 }
+            status: { type: string, enum: [Confirmed, Cancelled] }
+            createdAt: { type: string, format: date-time }
